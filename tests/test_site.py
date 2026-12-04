@@ -5906,7 +5906,9 @@ def lanes_runoff_calls_oct_21_evening(b):
     assert 'Runoff held Dec 12 · its result is on Travis County Elections' in paper and 'Nov 3 result' in paper, paper[:500]
     assert (pg.get_attribute('#dk-paper .rs-v a', 'href') or '').startswith('https://votetravis.gov/'), pg.inner_html('#dk-paper .rs-v')
     ctx.close()
-    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-11T09:00')
+    # W114 is for a runoff whose lists Ballotta doesn't carry: one a week later than Dec 12 (RO_LISTS has only Dec 12)
+    sc = fx.scene('runoff'); sc['contests']['c121']['runoff_on'] = '2026-12-19'
+    ctx, pg = rs_page(b, {'body': sc}, when='2026-12-18T09:00')
     pg.evaluate("desk.rgo('c121')"); pg.wait_for_timeout(150)
     assert 'See Travis County Elections' in pg.inner_text('#rs-top') and 'Not posted yet' not in pg.inner_text('#rs-top'), pg.inner_text('#rs-top')
     assert 'Private · kept on this device' in pg.inner_text('#dk-paper label[for="ro-w"]')
@@ -6076,6 +6078,39 @@ def the_runoff_is_its_own_ballot(b):
     assert pg.inner_text('#ph-next') == 'Where to vote →'
     pg.click('#ph-next'); pg.wait_for_timeout(200)
     assert 'Travis County hasn’t posted runoff vote centers yet.' in pg.inner_text('#dk-paper') and not pg.is_visible('#ph-next')
+    ctx.close()
+
+@results_test
+def the_runoff_pages_carry_the_countys_posted_lists(b):
+    # Lane, Dec 4: early voting for the Dec 12 runoff had started, and the pages still said the county hadn't posted its
+    # lists (posted Nov 18). From then the band gives early voting's dates and Where to vote links the county's lists.
+    fx = rs_fixtures()
+    want = {'2026-11-17T09:00': 'Not posted yet', '2026-11-20T09:00': 'Mon Nov 30 – Tue Dec 8 · 7am–7pm, Sun 12–6pm',
+            '2026-12-04T09:00': 'Through Tue Dec 8 · 7am–7pm, Sun 12–6pm', '2026-12-10T09:00': 'Ended Tue Dec 8'}
+    for when, words in want.items():
+        ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when=when)
+        pg.evaluate("desk.rgo('c121')"); pg.wait_for_timeout(150)
+        band = pg.inner_text('#rs-top .facts p:first-child')
+        assert band.replace('\n', ' ') == 'EARLY VOTING ' + words, (when, band)
+        pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
+        v = pg.inner_text('#dk-paper')
+        if when < '2026-11-18':
+            assert 'Travis County hasn’t posted runoff vote centers yet.' in v and 'List ↗' not in v, v
+        else:
+            assert 'Early voting: 15 sites, Mon Nov 30 – Tue Dec 8' in v and 'Election Day: Sat, Dec 12 vote centers' in v, v
+            assert 'hasn’t posted' not in v and 'Any runoff voter can use any of them.' in v and 'Don’t go by the Nov 3 list' in v, v
+            assert ('(ended)' in v) == (when > '2026-12-08'), v
+            hrefs = pg.eval_on_selector_all('#dk-paper .ro-none a', 'as => as.map(a => a.href)')
+            assert hrefs[0].endswith('December-12-2026-Early-Voting-Sites-Flyer-11.18.pdf') and 'mid=1mCdW1iI1wrt4bjSRYNQ-_9fpKFyf0j0' in hrefs[1], hrefs
+            assert hrefs[2].endswith('December-12-2026-Election-Day-Sites-Flyer-11.18.pdf') and 'mid=1bAfzwBOKxmAO_Hb6J0-4k4ggcFZcihk' in hrefs[3], hrefs
+            assert all(a == '_blank' for a in pg.eval_on_selector_all('#dk-paper .ro-none a', 'as => as.map(a => a.target)'))
+        assert pg.errs == [], pg.errs
+        ctx.close()
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-04T09:00', phone=True)   # the phone gets the same page
+    pg.click('#ph-list'); pg.wait_for_timeout(150)
+    pg.click('.dk-row[data-rrow="c121"]'); pg.wait_for_timeout(250)
+    pg.click('#ph-next'); pg.wait_for_timeout(200)
+    assert 'Early voting: 15 sites' in pg.inner_text('#dk-paper') and sideways(pg) <= 0 and pg.errs == [], pg.errs
     ctx.close()
 
 @results_test

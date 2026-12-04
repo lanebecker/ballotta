@@ -14,12 +14,28 @@ per milestone; each is tagged `v<version>` at the last commit of that milestone.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.9.3] — 2026-12-04
+
+### Fixed
+- The Dec 12 runoff's pages said the county hadn't posted its early voting and vote centers, a week into early voting
+  (the county posted them Nov 18; Lane, Dec 4). From the day the county posts a runoff's lists (`RO_LISTS` in the
+  template), the runoff band's "Early voting" reads "Mon Nov 30 – Tue Dec 8 · 7am–7pm, Sun 12–6pm", then "Through Tue Dec 8 …"
+  once it starts, then "Ended Tue Dec 8"; Where to vote in the runoff links the county's early voting list and map (15 sites)
+  and its Election Day list and map, says any runoff voter can use any of them, and keeps "Don't go by the Nov 3 list".
+  A runoff the template has no lists for keeps the old wording (W98, W114).
+
 ### Results pipeline
 - A local canvass held after Nov 17 is accepted with its real date (Lane, Nov 20). Texas law sets Nov 6–17, but Coupland
   ISD canvassed its tax election Nov 19, and the page reports what the board did. A local canvass before Nov 6 is still
   refused. Tests: `a_late_local_canvass_keeps_its_real_date`, and `official_only_through_its_own_canvasser` now expects a
   Nov 20 canvass to be accepted; mutant B81 is killed.
 
+### Tests
+- New: `the_runoff_pages_carry_the_countys_posted_lists` (before Nov 18, before, during and after early voting, and the
+  phone). `lanes_runoff_calls_oct_21_evening` checks W114 on a runoff a week later, which has no lists. Mutants R198–R200,
+  all killed.
 ## [1.9.2] — 2026-11-12
 
 ### Changed

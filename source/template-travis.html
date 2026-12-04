@@ -2506,6 +2506,14 @@ const results = (() => {
     'failed_tie', 'unopposed', 'tied', 'tied_legislature', 'tied_runoff', 'tied_second'];
   const NOTES = [null, 'district_not_confirmed', 'annex_both', 'annex_district_rejected', 'annex_area_rejected', 'annex_both_rejected'];
   const TCE = 'https://votetravis.gov/current-election-information/current-election/';   // Travis County Elections
+  // The county's own runoff lists, by runoff day, once it posts them (Dec 12, 2026: posted Nov 18). Until then, and for a
+  // runoff day not listed, the pages say they aren't posted (W98). Lane, Dec 4: the pages said "not posted" a week into early voting.
+  const RO_LISTS = {'2026-12-12': {posted: '2026-11-18', from: '2026-11-30', to: '2026-12-08', n: 15,
+    ev: 'https://votetravis.gov/wp-content/uploads/December-12-2026-Early-Voting-Sites-Flyer-11.18.pdf',
+    evMap: 'https://www.google.com/maps/d/viewer?mid=1mCdW1iI1wrt4bjSRYNQ-_9fpKFyf0j0',
+    ed: 'https://votetravis.gov/wp-content/uploads/December-12-2026-Election-Day-Sites-Flyer-11.18.pdf',
+    edMap: 'https://www.google.com/maps/d/viewer?mid=1bAfzwBOKxmAO_Hb6J0-4k4ggcFZcihk'}};
+  const roLists = (d) => { const L = RO_LISTS[d]; return L && day() >= L.posted ? L : null; };
   let R = null, saved = false, asked = 0, since = null, seenText = '', counted = false, wantAll = false;
   // The date gate, in Austin time. Only on this computer (localhost), ?today=YYYY-MM-DD stands in for the date, so Lane can
   // look at results before Nov 4 with sample data; ballotta.org ignores it.
@@ -3153,10 +3161,18 @@ const results = (() => {
     const d = entry((one || rs[0]).c.id).runoff_on, n = daysTo(d);   // the open race's own date (#166); else the soonest
     return '<section class="ro-band" aria-label="The runoff"><div><p class="ov">Runoff</p><p class="t">' + esc(dow(d, true) + ', ' + md(d)) + '</p><p class="when">'
       + (n > 1 ? n + ' days from today' : n === 1 ? 'Tomorrow' : 'Today') + '</p></div><div class="facts">'
-      + '<p><b>Early voting</b>' + (n <= 1 ? '<a href="' + TCE + '" target="_blank" rel="noopener">See Travis County Elections</a>' : 'Not posted yet') + '</p>'   // W98; from the day before, W114
+      + '<p><b>Early voting</b>' + roEarly(d, n) + '</p>'
       + '<p><b>Who can vote</b>' + (one ? 'Any registered voter in ' + esc(area(one.c)) + ', whether or not you voted Nov 3'
         : 'In each race, any registered voter in its area (' + esc(rs.map(b => area(b.c)).join('; ')) + '), whether or not you voted Nov 3') + '</p>'   // W108
       + '<p><b>On your ballot</b>' + rs.length + (rs.length === 1 ? ' contest: ' : ' contests: ') + esc(rs.map(b => cleanTitle(b.c)).join('; ')) + '</p></div></section>';
+  }
+  // The band's early voting fact: the county's dates once posted (Lane, Dec 4), else "Not posted yet" (W98), and from the day
+  // before the runoff, the county (W114)
+  function roEarly(d, n) {
+    const L = roLists(d), hrs = ' · 7am–7pm, Sun 12–6pm';
+    if (L && day() > L.to) return 'Ended ' + esc(dow(L.to) + ' ' + md(L.to));
+    if (L) return esc((day() >= L.from ? 'Through ' : dow(L.from) + ' ' + md(L.from) + ' – ') + dow(L.to) + ' ' + md(L.to)) + hrs;
+    return n <= 1 ? '<a href="' + TCE + '" target="_blank" rel="noopener">See Travis County Elections</a>' : 'Not posted yet';
   }
   // The runoff's ballot paper: the Nov 3 result as context, your Nov 3 pick, then a new choice.
   function runoffPaper(c, i, n) {
@@ -3196,6 +3212,13 @@ const results = (() => {
   function runoffVote() {
     const rs = runoffs(); if (!rs.length) return '';
     const d = entry(rs[0].c.id).runoff_on;
+    const L = roLists(d), out = ' target="_blank" rel="noopener"';
+    if (L) return '<span class="ov">Runoff · ' + esc(dayLong(d)) + '</span><h1>Where to vote in the runoff</h1>'   // the county's lists (Lane, Dec 4)
+      + '<div class="ro-none"><p><b>Early voting: ' + L.n + ' sites, ' + esc(dow(L.from) + ' ' + md(L.from) + ' – ' + dow(L.to) + ' ' + md(L.to)) + '</b>'
+      + (day() > L.to ? ' (ended)' : ' · 7am–7pm, Sun 12–6pm') + '<br><a href="' + L.ev + '"' + out + '>List ↗</a> · <a href="' + L.evMap + '"' + out + '>Map ↗</a></p>'
+      + '<p><b>Election Day: ' + esc(dayLong(d)) + ' vote centers</b> · 7am–7pm<br><a href="' + L.ed + '"' + out + '>List ↗</a> · <a href="' + L.edMap + '"' + out + '>Map ↗</a></p>'
+      + '<p>Any runoff voter can use any of them. Don’t go by the Nov 3 list: fewer places are open for a runoff.</p>'
+      + '<p><a href="' + TCE + '"' + out + '>Travis County Elections ↗</a></p></div>';
     return '<span class="ov">Runoff · ' + esc(dayLong(d)) + '</span><h1>Where to vote in the runoff</h1>'
       + (daysTo(d) <= 1 ? '<div class="ro-none"><p><b>Check Travis County Elections for runoff vote centers.</b></p><p>Don’t go by the Nov 3 list: fewer places are open for a runoff.</p>'   // W114: the last two days
         : '<div class="ro-none"><p><b>Travis County hasn’t posted runoff vote centers yet.</b></p><p>We’ll add them as soon as it does. Don’t go by the Nov 3 list: fewer places are open for a runoff.</p>')
