@@ -240,6 +240,11 @@ M = [
  ('R210 the runoff sites never reach the page', PREV, "S = (DATA.sites.runoff || {})[d];", "S = null;", ['the_runoff_has_its_own_list_and_map']),
  ('R211 the Election Day list in the early tab', PREV, "const all = L[per].map(", "const all = L.eday.map(", ['the_runoff_has_its_own_list_and_map']),
  ('R212 the wait-times note never says it is empty', PREV, "L.before[per] ?", "false ?", ['the_runoff_has_its_own_list_and_map']),
+ ('R213 the runoff See all is a small tap target', PREV, "#dk-all,#dk-roall{min-height:44px}", "#dk-all{min-height:44px}", ['the_runoff_has_its_own_list_and_map']),
+ ('R214 runoff wait times count Nov 3\'s period', PREV, "track('wait_times_opened', { period: a.dataset.trackPeriod || period })", "track('wait_times_opened', { period })", ['the_runoff_has_its_own_list_and_map']),
+ ('R215 runoff directions count Nov 3\'s period', PREV, "(per ? ' data-track-period=\"' + per + '\"' : '')", "''", ['the_runoff_has_its_own_list_and_map']),
+ ('R216 choosing the period shown at opening holds it there', PREV, "roPeriod = want === L.period ? '' : want;", "roPeriod = want;", ['the_runoff_has_its_own_list_and_map']),
+ ('R217 Nov 3 directions carry a period tag', PREV, "list.map((s, k) => siteItem(s, k)).join('')", "list.map(siteItem).join('')", ['desk_counts_laptop_features']),
 ]
 if __name__ == '__main__':
     R.main(M)

@@ -24,15 +24,20 @@ _Nothing yet._
   Election Day (Election Day first once early voting has ended), the five closest to your address numbered on the map, all
   of them on request, directions, bus routes, the county's wait-times map for the runoff, and the county's two lists
   linked beside "Distances are straight-line. Check VoteTravis.gov before you go." Without an address, every site by
-  name. 47 of the 50 rows reuse their Nov 3 positions; the other three (AISD Headquarters, the Expo Center, All Nations
-  Church) were placed with Travis County's geocoder and the Census geocoder. A runoff the page has lists but no sites for
-  keeps 1.9.3's links.
+  name. 46 of the 50 rows reuse their Nov 3 positions. The other four are the two sites new for the runoff, AISD
+  Headquarters and the Expo Center, each in both lists, placed with Travis County's geocoder and the Census geocoder.
+  Rooms and cities follow the flyers where they changed since Nov 3 (Dan Ruiz, St Elmo, Our Savior Lutheran, and All
+  Nations Church, now listed in Pflugerville). A runoff the page has lists but no sites for keeps 1.9.3's links.
+  Directions and wait-times clicks on the runoff's list count the runoff's period, not Nov 3's; "See all" is a 44px
+  tap target on phones, like Nov 3's.
 
 ### Tests
 - New: `the_runoff_has_its_own_list_and_map` (early voting and Election Day, the closest five against a great-circle
   sort, See all, after early voting, no address, the phone and its map fold) and the pipeline's
   `runoff_sites_match_the_clerks_lists` (every row against the Clerk's two flyers, frozen in `tests/fixtures/clerk/`).
-  Mutants R207–R212, all killed.
+  Mutants R207–R217, all killed. That test also checks that the runoff's clicks count its own period, that its See all
+  is 44px tall on a phone, and that choosing early voting doesn't keep the page on it past midnight after Dec 8;
+  `desk_counts_laptop_features` checks that Nov 3's Directions still count Nov 3's period.
 
 ## [1.9.3] — 2026-12-04
 

@@ -1735,6 +1735,8 @@ def desk_counts_laptop_features(b):
     pg.locator('#dk-paper a', has_text='VoteTravis.gov').first.click(); pg.locator('#dk-paper a', has_text='Check live wait times').first.click()
     assert events(pg)[-3:] == [['view_opened', {'view': 'vote', 'layout': 'laptop'}], ['source_opened', {'kind': 'official', 'layout': 'laptop'}],
                                ['wait_times_opened', {'period': pg.evaluate('period'), 'layout': 'laptop'}]], events(pg)[-3:]
+    pg.locator('#dk-paper a', has_text='Directions').first.click()                                 # Nov 3's list counts Nov 3's period
+    assert events(pg)[-1] == ['directions_opened', {'period': pg.evaluate('period'), 'layout': 'laptop'}], events(pg)[-1]
     pg.click('#dk-help'); pg.click('[data-help="privacy"]'); pg.keyboard.press('Escape')
     assert events(pg)[-1] == ['help_opened', {'item': 'privacy', 'layout': 'laptop'}]
     journey_check(pg, 'laptop')
@@ -6165,6 +6167,25 @@ def the_runoff_has_its_own_list_and_map(b):
     assert pg.get_attribute('[data-roperiod="eday"]', 'aria-pressed') == 'true'
     pg.click('[data-roperiod="early"]'); pg.wait_for_timeout(100)
     assert 'Early voting ended Tue Dec 8.' in pg.inner_text('#dk-paper') and pg.errs == [], pg.errs
+    # its clicks count the runoff's period, not Nov 3's (which is Election Day by now)
+    assert pg.evaluate('period') == 'eday'
+    pg.locator('#dk-paper a', has_text='Check live wait times').click(); pg.locator('#dk-paper a', has_text='Directions').first.click()
+    assert events(pg)[-2:] == [['wait_times_opened', {'period': 'early', 'layout': 'laptop'}], ['directions_opened', {'period': 'early', 'layout': 'laptop'}]], events(pg)[-2:]
+    ctx.close()
+    # clicking the period already shown doesn't hold it there: at midnight after Dec 8 the open page moves to Election Day
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-08T23:58', pt=pt)
+    pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_selector('#dk-map')
+    assert pg.get_attribute('[data-roperiod="early"]', 'aria-pressed') == 'true'
+    pg.click('[data-roperiod="early"]'); pg.clock.run_for(5 * 60 * 1000)
+    expect(pg.locator('[data-roperiod="eday"]')).to_have_attribute('aria-pressed', 'true'); assert pg.errs == [], pg.errs
+    ctx.close()
+    # nor does a look at Election Day and back to early voting, the period shown when the page opened
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-08T23:56', pt=pt)
+    pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_selector('#dk-map')
+    pg.click('[data-roperiod="eday"]'); pg.click('[data-roperiod="early"]')
+    assert pg.get_attribute('[data-roperiod="early"]', 'aria-pressed') == 'true' and pg.evaluate('document.activeElement.dataset.roperiod') == 'early'
+    pg.clock.run_for(6 * 60 * 1000)
+    expect(pg.locator('[data-roperiod="eday"]')).to_have_attribute('aria-pressed', 'true'); assert pg.errs == [], pg.errs
     ctx.close()
     # before it starts, and no address: every site by name, no map
     ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-11-20T09:00')
@@ -6182,6 +6203,7 @@ def the_runoff_has_its_own_list_and_map(b):
     pg.click('.dk-row[data-rrow="c121"]'); pg.wait_for_timeout(250)
     pg.click('#ph-next'); pg.wait_for_timeout(200)
     assert pg.locator('#dk-paper .dk-site').count() == 5 and pg.locator('.ph-mapfold:not([open])').count() == 1 and sideways(pg) <= 0
+    assert pg.locator('#dk-roall').bounding_box()['height'] >= 44, 'a thumb-sized See all, like Nov 3\'s'
     pg.click('.ph-mapfold summary'); expect(pg.locator('#dk-map')).to_be_visible(); assert sideways(pg) <= 0
     ctx.close()
 
