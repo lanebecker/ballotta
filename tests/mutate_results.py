@@ -225,6 +225,15 @@ M = [
  ('R195 All results redrawn at every key', PREV, "if (ui.view === 'all') qT = setTimeout(listChanged, 150); else listChanged();", "listChanged();", ['all_travis_county_results_need_no_address']),
  ('R196 an official write-in still says "yet"', PREV, "'Not counted by name' + (fin ? '' : ' yet')", "'Not counted by name yet'", ['the_nov_4_wording_too_few_votes_clear_seats_and_unnamed_write_ins']),
  ('R197 the bars never told the result is official', PREV, "e.unnamed, isOfficial(e));", "e.unnamed);", ['the_nov_4_wording_too_few_votes_clear_seats_and_unnamed_write_ins']),
+ ('R198 the runoff lists show before the county posted them', PREV, "return L && day() >= L.posted ? L : null;", "return L ? L : null;", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R199 early voting never reads ended', PREV, "if (L && day() > L.to) return 'Ended '", "if (false) return 'Ended '", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R200 the Where to vote page keeps saying not posted', PREV, "if (L) return '<span class=\"ov\">Runoff · '", "if (false) return '<span class=\"ov\">Runoff · '", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R201 the runoff lists appear a day late', PREV, "return L && day() >= L.posted ? L : null;", "return L && day() > L.posted ? L : null;", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R202 early voting reads ended on its last day', PREV, "if (L && day() > L.to) return 'Ended '", "if (L && day() >= L.to) return 'Ended '", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R203 early voting reads through a day late', PREV, "return esc((day() >= L.from ? 'Through '", "return esc((day() > L.from ? 'Through '", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R204 Where to vote says ended on early voting\'s last day', PREV, "+ (day() > L.to ? ' (ended)'", "+ (day() >= L.to ? ' (ended)'", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R205 a time range can break at its dash', PREV, "const nw = (t) => '<span style=\"white-space:nowrap\">' + t + '</span>';", "const nw = (t) => '<span>' + t + '</span>';", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R206 the band link takes the page ink', PREV, ".ro-band a{color:#fff}", ".ro-band a{}", ['lanes_runoff_calls_oct_21_evening']),
 ]
 if __name__ == '__main__':
     R.main(M)
