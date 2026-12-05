@@ -16,6 +16,24 @@ per milestone; each is tagged `v<version>` at the last commit of that milestone.
 
 _Nothing yet._
 
+## [1.9.4] — 2026-12-04
+
+### Added
+- Where to vote in the runoff is Nov 3's list and map with the runoff's own sites (Lane, Dec 4): the county's 15 early
+  voting sites and 35 Election Day vote centers, posted Nov 18, in `vote_sites.json` under "runoff". Early voting or
+  Election Day (Election Day first once early voting has ended), the five closest to your address numbered on the map, all
+  of them on request, directions, bus routes, the county's wait-times map for the runoff, and the county's two lists
+  linked beside "Distances are straight-line. Check VoteTravis.gov before you go." Without an address, every site by
+  name. 47 of the 50 rows reuse their Nov 3 positions; the other three (AISD Headquarters, the Expo Center, All Nations
+  Church) were placed with Travis County's geocoder and the Census geocoder. A runoff the page has lists but no sites for
+  keeps 1.9.3's links.
+
+### Tests
+- New: `the_runoff_has_its_own_list_and_map` (early voting and Election Day, the closest five against a great-circle
+  sort, See all, after early voting, no address, the phone and its map fold) and the pipeline's
+  `runoff_sites_match_the_clerks_lists` (every row against the Clerk's two flyers, frozen in `tests/fixtures/clerk/`).
+  Mutants R207–R212, all killed.
+
 ## [1.9.3] — 2026-12-04
 
 ### Fixed
