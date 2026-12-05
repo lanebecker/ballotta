@@ -6127,7 +6127,10 @@ def the_runoff_has_its_own_list_and_map(b):
     import math
     fx = rs_fixtures(); pt = [-97.7193, 30.2669]   # just east of downtown
     sites = json.loads((ROOT / 'source/vote_sites.json').read_text(encoding='utf-8'))['runoff']['2026-12-12']
-    def near(kind): return [s[0] for s in sorted(sites[kind], key=lambda s: math.hypot((s[5] - pt[0]) * math.cos(math.radians(pt[1])), s[6] - pt[1]))]
+    def mi(s):   # the page's own great-circle distance
+        r = math.radians; h = math.sin(r(s[6] - pt[1]) / 2) ** 2 + math.cos(r(pt[1])) * math.cos(r(s[6])) * math.sin(r(s[5] - pt[0]) / 2) ** 2
+        return 2 * 3958.8 * math.asin(math.sqrt(h))
+    def near(kind): return [s[0] for s in sorted(sites[kind], key=mi)]
     ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-04T09:00', pt=pt)
     pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_selector('#dk-map')
     v = pg.inner_text('#dk-paper')
@@ -6136,7 +6139,7 @@ def the_runoff_has_its_own_list_and_map(b):
     assert 'MON NOV 30 – TUE DEC 8' in v and '7am–7pm Monday to Saturday, 12–6pm Sunday.' in v and 'ended' not in v, v   # an overline: capitals
     assert 'Any runoff voter can use any of these. Fewer places are open than on Nov 3, so don’t go by that list.' in v, v
     names = [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')]
-    assert names == near('early')[:5] and 'Closest to your address' in v and pg.inner_text('#dk-roall') == 'See all 15', names
+    assert names == near('early')[:5] and 'CLOSEST TO YOUR ADDRESS' in v and pg.inner_text('#dk-roall') == 'See all 15', names
     assert pg.locator('#dk-map .top').count() == 5 and 'Gold dots' not in pg.inner_text('#dk-paper .dk-vote > div:last-child'), 'the runoff has no late sites'
     assert 'Open till 10pm' not in v and 'Fri Oct 30 only' not in v and 'On a bus route' in v, v
     hrefs = pg.eval_on_selector_all('#dk-paper a', 'as => as.map(a => a.href)')
@@ -6144,8 +6147,8 @@ def the_runoff_has_its_own_list_and_map(b):
     assert any(h.endswith('December-12-2026-Early-Voting-Sites-Flyer-11.18.pdf') for h in hrefs) and any(h.endswith('December-12-2026-Election-Day-Sites-Flyer-11.18.pdf') for h in hrefs), hrefs
     assert 'Locations from the Travis County Clerk’s runoff lists, posted Nov 18' in v and 'fills in' not in v, v
     pg.click('#dk-roall'); pg.wait_for_timeout(100)
-    assert pg.locator('#dk-sites .dk-site').count() == 15 and pg.inner_text('#dk-roall') == 'Show closest 5' and focused(pg) == 'BUTTON'
-    assert 'All 15, closest first' in pg.inner_text('#dk-paper')
+    assert pg.locator('#dk-sites .dk-site').count() == 15 and pg.inner_text('#dk-roall') == 'Show closest 5' and focused(pg) == 'dk-roall', focused(pg)
+    assert 'ALL 15, CLOSEST FIRST' in pg.inner_text('#dk-paper')
     pg.click('[data-roperiod="eday"]'); pg.wait_for_timeout(100)
     v = pg.inner_text('#dk-paper')
     assert pg.get_attribute('[data-roperiod="eday"]', 'aria-pressed') == 'true' and 'SATURDAY, DEC 12' in v and '7am–7pm at 35 vote centers.' in v, v
@@ -6167,7 +6170,7 @@ def the_runoff_has_its_own_list_and_map(b):
     ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-11-20T09:00')
     pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
     v = pg.inner_text('#dk-paper')
-    assert 'All 15 sites (look up your address to sort by distance)' in v and pg.locator('#dk-sites .dk-site').count() == 15 and not pg.query_selector('#dk-roall'), v
+    assert 'ALL 15 SITES (LOOK UP YOUR ADDRESS TO SORT BY DISTANCE)' in v and pg.locator('#dk-sites .dk-site').count() == 15 and not pg.query_selector('#dk-roall'), v
     assert 'Look up your address to see the closest vote centers on a map.' in v and 'fills in once early voting starts Nov 30' in v, v
     names = [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')]
     assert names == sorted(names), names
