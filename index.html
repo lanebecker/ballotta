@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GcRfZqDR7qD26lJ5/0VqLbGVqrverxowqsEEgTPayCQ=' 'sha256-PD7hQ6D7xcpFlcAK91tuFiJW776FwXqvDxxAqeXh3s8=' 'sha256-bwGe2qY4oHo7dfRHr6ZPQ+0IM0fMcVebBFwhxbs8R9s='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://taxmaps.traviscountytx.gov https://gateway.umami.is; frame-src 'self'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GcRfZqDR7qD26lJ5/0VqLbGVqrverxowqsEEgTPayCQ=' 'sha256-PD7hQ6D7xcpFlcAK91tuFiJW776FwXqvDxxAqeXh3s8=' 'sha256-K4sH/TvczwH6VdMqrtMnz0ORdqlnRCM9dl468CDVByk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://taxmaps.traviscountytx.gov https://gateway.umami.is; frame-src 'self'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
 <!--PHONE-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -3160,16 +3160,17 @@ const results = (() => {
     const d = entry((one || rs[0]).c.id).runoff_on, n = daysTo(d);   // the open race's own date (#166); else the soonest
     return '<section class="ro-band" aria-label="The runoff"><div><p class="ov">Runoff</p><p class="t">' + esc(dow(d, true) + ', ' + md(d)) + '</p><p class="when">'
       + (n > 1 ? n + ' days from today' : n === 1 ? 'Tomorrow' : 'Today') + '</p></div><div class="facts">'
-      + '<p><b>Early voting</b>' + roEarly(d, n) + '</p>'
+      + '<p><b>Early voting</b><span>' + roEarly(d, n) + '</span></p>'   // one flex item: the band's facts stack their children
       + '<p><b>Who can vote</b>' + (one ? 'Any registered voter in ' + esc(area(one.c)) + ', whether or not you voted Nov 3'
         : 'In each race, any registered voter in its area (' + esc(rs.map(b => area(b.c)).join('; ')) + '), whether or not you voted Nov 3') + '</p>'   // W108
       + '<p><b>On your ballot</b>' + rs.length + (rs.length === 1 ? ' contest: ' : ' contests: ') + esc(rs.map(b => cleanTitle(b.c)).join('; ')) + '</p></div></section>';
   }
   // The band's early voting fact: the county's dates once posted (Lane, Dec 4), else "Not posted yet" (W98), and from the day
   // before the runoff, the county (W114)
+  const nw = (t) => '<span style="white-space:nowrap">' + t + '</span>';   // a time range never breaks at its dash (Pass 1)
   function roEarly(d, n) {
-    const L = roLists(d), hrs = ' · 7am–7pm, Sun 12–6pm';
-    if (L && day() > L.to) return 'Ended ' + esc(dow(L.to) + ' ' + md(L.to));
+    const L = roLists(d), hrs = ' · ' + nw('7am–7pm') + ', Sun ' + nw('12–6pm');
+    if (L && day() > L.to) return 'Ended ' + esc(dow(L.to) + ' ' + md(L.to)) + '. Election Day ' + nw('7am–7pm') + ' at any vote center';   // the last days still say where to go (Pass 1)
     if (L) return esc((day() >= L.from ? 'Through ' : dow(L.from) + ' ' + md(L.from) + ' – ') + dow(L.to) + ' ' + md(L.to)) + hrs;
     return n <= 1 ? '<a href="' + TCE + '" target="_blank" rel="noopener">See Travis County Elections</a>' : 'Not posted yet';
   }
@@ -3214,8 +3215,8 @@ const results = (() => {
     const L = roLists(d), out = ' target="_blank" rel="noopener"';
     if (L) return '<span class="ov">Runoff · ' + esc(dayLong(d)) + '</span><h1>Where to vote in the runoff</h1>'   // the county's lists (Lane, Dec 4)
       + '<div class="ro-none"><p><b>Early voting: ' + L.n + ' sites, ' + esc(dow(L.from) + ' ' + md(L.from) + ' – ' + dow(L.to) + ' ' + md(L.to)) + '</b>'
-      + (day() > L.to ? ' (ended)' : ' · 7am–7pm, Sun 12–6pm') + '<br><a href="' + L.ev + '"' + out + '>List ↗</a> · <a href="' + L.evMap + '"' + out + '>Map ↗</a></p>'
-      + '<p><b>Election Day: ' + esc(dayLong(d)) + ' vote centers</b> · 7am–7pm<br><a href="' + L.ed + '"' + out + '>List ↗</a> · <a href="' + L.edMap + '"' + out + '>Map ↗</a></p>'
+      + (day() > L.to ? ' (ended)' : ' · 7am–7pm, Sun 12–6pm') + '<br><a href="' + L.ev + '"' + out + ' aria-label="Early voting sites list (PDF, opens in a new tab)">List ↗</a> · <a href="' + L.evMap + '"' + out + ' aria-label="Early voting sites map (opens in a new tab)">Map ↗</a></p>'
+      + '<p><b>Election Day: ' + esc(dayLong(d)) + ' vote centers</b> · 7am–7pm<br><a href="' + L.ed + '"' + out + ' aria-label="Election Day vote centers list (PDF, opens in a new tab)">List ↗</a> · <a href="' + L.edMap + '"' + out + ' aria-label="Election Day vote centers map (opens in a new tab)">Map ↗</a></p>'
       + '<p>Any runoff voter can use any of them. Don’t go by the Nov 3 list: fewer places are open for a runoff.</p>'
       + '<p><a href="' + TCE + '"' + out + '>Travis County Elections ↗</a></p></div>';
     return '<span class="ov">Runoff · ' + esc(dayLong(d)) + '</span><h1>Where to vote in the runoff</h1>'

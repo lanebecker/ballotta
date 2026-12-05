@@ -22,8 +22,8 @@ _Nothing yet._
 - The Dec 12 runoff's pages said the county hadn't posted its early voting and vote centers, a week into early voting
   (the county posted them Nov 18; Lane, Dec 4). From the day the county posts a runoff's lists (`RO_LISTS` in the
   template), the runoff band's "Early voting" reads "Mon Nov 30 – Tue Dec 8 · 7am–7pm, Sun 12–6pm", then "Through Tue Dec 8 …"
-  once it starts, then "Ended Tue Dec 8"; Where to vote in the runoff links the county's early voting list and map (15 sites)
-  and its Election Day list and map, says any runoff voter can use any of them, and keeps "Don't go by the Nov 3 list".
+  once it starts, then "Ended Tue Dec 8. Election Day 7am–7pm at any vote center"; Where to vote in the runoff links the county's early voting list and map (15 sites)
+  and its Election Day list and map (each link named for screen readers), says any runoff voter can use any of them, and keeps "Don't go by the Nov 3 list".
   A runoff the template has no lists for keeps the old wording (W98, W114).
 
 ### Results pipeline
@@ -34,8 +34,9 @@ _Nothing yet._
 
 ### Tests
 - New: `the_runoff_pages_carry_the_countys_posted_lists` (before Nov 18, before, during and after early voting, and the
-  phone). `lanes_runoff_calls_oct_21_evening` checks W114 on a runoff a week later, which has no lists. Mutants R198–R200,
-  all killed.
+  phone). `lanes_runoff_calls_oct_21_evening` checks W114 on a runoff a week later, which has no lists. It checks the day on each side of every change, and that a time
+  range never breaks at its dash. Mutants R198–R205, all killed.
+
 ## [1.9.2] — 2026-11-12
 
 ### Changed
