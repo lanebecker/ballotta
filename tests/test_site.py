@@ -6129,7 +6129,7 @@ def the_runoff_has_its_own_list_and_map(b):
     v = pg.inner_text('#dk-paper')
     assert h1(pg) == 'Where to vote in the runoff' and pg.get_attribute('[data-roperiod="early"]', 'aria-pressed') == 'true', v[:300]
     assert pg.inner_text('[data-roperiod="early"]') == 'Early voting · Nov 30–Dec 8' and pg.inner_text('[data-roperiod="eday"]') == 'Election Day · Dec 12'
-    assert 'Mon Nov 30 – Tue Dec 8' in v and '7am–7pm Monday to Saturday, 12–6pm Sunday.' in v and 'ended' not in v, v
+    assert 'MON NOV 30 – TUE DEC 8' in v and '7am–7pm Monday to Saturday, 12–6pm Sunday.' in v and 'ended' not in v, v   # an overline: capitals
     assert 'Any runoff voter can use any of these. Fewer places are open than on Nov 3, so don’t go by that list.' in v, v
     names = [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')]
     assert names == near('early')[:5] and 'Closest to your address' in v and pg.inner_text('#dk-roall') == 'See all 15', names
@@ -6144,7 +6144,7 @@ def the_runoff_has_its_own_list_and_map(b):
     assert 'All 15, closest first' in pg.inner_text('#dk-paper')
     pg.click('[data-roperiod="eday"]'); pg.wait_for_timeout(100)
     v = pg.inner_text('#dk-paper')
-    assert pg.get_attribute('[data-roperiod="eday"]', 'aria-pressed') == 'true' and 'Saturday, Dec 12' in v and '7am–7pm at 35 vote centers.' in v, v
+    assert pg.get_attribute('[data-roperiod="eday"]', 'aria-pressed') == 'true' and 'SATURDAY, DEC 12' in v and '7am–7pm at 35 vote centers.' in v, v
     assert pg.locator('#dk-sites .dk-site').count() == 35, 'See all stays on'
     pg.click('#dk-roall'); pg.wait_for_timeout(100)
     assert [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')] == near('eday')[:5]
