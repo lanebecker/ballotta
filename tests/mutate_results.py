@@ -233,6 +233,7 @@ M = [
  ('R203 early voting reads through a day late', PREV, "return esc((day() >= L.from ? 'Through '", "return esc((day() > L.from ? 'Through '", ['the_runoff_pages_carry_the_countys_posted_lists']),
  ('R204 Where to vote says ended on early voting\'s last day', PREV, "+ (day() > L.to ? ' (ended)'", "+ (day() >= L.to ? ' (ended)'", ['the_runoff_pages_carry_the_countys_posted_lists']),
  ('R205 a time range can break at its dash', PREV, "const nw = (t) => '<span style=\"white-space:nowrap\">' + t + '</span>';", "const nw = (t) => '<span>' + t + '</span>';", ['the_runoff_pages_carry_the_countys_posted_lists']),
+ ('R206 the band link takes the page ink', PREV, ".ro-band a{color:#fff}", ".ro-band a{}", ['lanes_runoff_calls_oct_21_evening']),
 ]
 if __name__ == '__main__':
     R.main(M)
