@@ -3224,6 +3224,18 @@ const results = (() => {
         : '<div class="ro-none"><p><b>Travis County hasn’t posted runoff vote centers yet.</b></p><p>We’ll add them as soon as it does. Don’t go by the Nov 3 list: fewer places are open for a runoff.</p>')
       + '<p><a href="' + TCE + '" target="_blank" rel="noopener">Travis County Elections ↗</a></p></div>';
   }
+  // The open runoff's county lists with its sites (vote_sites.json "runoff"), for the laptop's and phone's own list and map
+  // (Lane, Dec 4); null before the county posts them, or for a runoff day Ballotta has no sites for.
+  function runoffLists() {
+    const rs = runoffs(); if (!rs.length) return null;
+    const d = entry(rs[0].c.id).runoff_on, L = roLists(d), S = (DATA.sites.runoff || {})[d];
+    if (!L || !S) return null;
+    const t = day(), sd = (x) => dow(x) + ' ' + md(x);   // the dates as the desk shows them: it has none of these helpers
+    return { early: S.early, eday: S.eday, ev: L.ev, ed: L.ed, tce: TCE, day: d, period: t <= L.to ? 'early' : 'eday',
+      span: sd(L.from) + ' – ' + sd(L.to), seg: md(L.from) + '–' + (L.from.slice(5, 7) === L.to.slice(5, 7) ? +L.to.slice(8) : md(L.to)),
+      to: sd(L.to), from: md(L.from), ended: t > L.to, dayMd: md(d), dayFull: dow(d, true) + ', ' + md(d), dayShort: dayLong(d),
+      posted: md(L.posted), before: { early: t < L.from, eday: t < d } };
+  }
   // Print your choices, for the runoff: the crib sheet's layout, the runoff contests only.
   function runoffCrib(withWhy) {
     const rs = runoffs(); if (!rs.length) return '';
@@ -3236,7 +3248,7 @@ const results = (() => {
     });
     return html + '<p style="font-size:10px;margin-top:10px">Blank = no vote planned. Contests are in ballot order.</p>';
   }
-  const runoff = { area, list: runoffs, band: runoffBand, paper: runoffPaper, notes: runoffNotes, vote: runoffVote, crib: runoffCrib, pick: rpick, why: rwhy, cur: rcur, pair, row: rrow, state: rstate, reset() { RP = RW = null; }, date: () => { const rs = runoffs(); return rs.length ? dayLong(entry(rs[0].c.id).runoff_on) : ''; } };
+  const runoff = { area, list: runoffs, band: runoffBand, paper: runoffPaper, notes: runoffNotes, vote: runoffVote, lists: runoffLists, crib: runoffCrib, pick: rpick, why: rwhy, cur: rcur, pair, row: rrow, state: rstate, reset() { RP = RW = null; }, date: () => { const rs = runoffs(); return rs.length ? dayLong(entry(rs[0].c.id).runoff_on) : ''; } };
   const paused = () => !!(R && R.withdrawn && live());
   return { start, ribbon, on, paused, runoff, newDay, said, top, why, comeBack, openAll, glancePage, crib, entry, accept, landing, after, rowLine, official, close, picked, mark, pickSaid, updated, nextBox, notes, allPage, allLevels, allCounts, listSum };
 })();
@@ -3543,7 +3555,31 @@ const desk = (() => {
     if (a === 'back') { ui.view = 'decide'; save(); render(); } else if (a === 'vote') { ui.view = 'rvote'; save(); render(); if (WIDE.matches) window.scrollTo(0, 0); }
     if (a === 'back' || a === 'vote') P().focus({ preventScroll: true });   // focus stays on the paper, not the page (#172)
   }
-  function viewRVote() { P().innerHTML = results.runoff.vote(); N().innerHTML = results.runoff.notes(); }
+  // Where to vote in the runoff (Lane, Dec 4): once Ballotta has the county's runoff sites, Nov 3's list and map with the
+  // runoff's own sites, dates and hours; until then, the county's lists or "not posted" (results.runoff.vote()).
+  let roPeriod = '', roAll = false;
+  function viewRVote() {
+    const L = results.runoff.lists();
+    N().innerHTML = results.runoff.notes();
+    if (!L) { P().innerHTML = results.runoff.vote(); return; }
+    const per = roPeriod || L.period, early = per === 'early';
+    const all = L[per].map(s => ({ name: s[0], room: s[1], street: s[2], city: s[3], f: s[4], pt: [s[5], s[6]], d: here ? miles(here, [s[5], s[6]]) : null }));
+    if (here) all.sort((a, b) => a.d - b.d); else all.sort((a, b) => a.name.localeCompare(b.name));
+    const list = (roAll || !here) ? all : all.slice(0, 5), out = ' target="_blank" rel="noopener"';
+    const hours = early ? '<span class="ov">' + esc(L.span) + '</span><p><b>7am–7pm Monday to Saturday</b>, 12–6pm Sunday.</p>' + (L.ended ? '<p class="note">Early voting ended ' + esc(L.to) + '.</p>' : '')
+      : '<span class="ov">' + esc(L.dayFull) + '</span><p><b>7am–7pm</b> at ' + L.eday.length + ' vote centers.</p><p class="note">If you’re in line by 7pm, you can vote.</p>';
+    const waits = 'https://updates.electionlink.net/widgets/travistx/' + L.day + '/' + (early ? 'Early%20Voting%20Dashboard.html' : 'Election%20Day%20Voting%20Dashboard.html');
+    P().innerHTML = '<span class="ov">Runoff · ' + esc(L.dayShort) + '</span><h1>Where to vote in the runoff</h1>' +
+      '<div class="dk-vote"><div><div class="seg" role="group" aria-label="Voting period"><button type="button" data-roperiod="early" aria-pressed="' + early + '">Early voting · ' + esc(L.seg) + '</button><button type="button" data-roperiod="eday" aria-pressed="' + !early + '">Election Day · ' + esc(L.dayMd) + '</button></div>' +
+      '<p>Any runoff voter can use <b>any</b> of these. Fewer places are open than on Nov 3, so don’t go by that list.</p><div class="sub">' + hours + '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="ov">' + esc(here ? (roAll ? 'All ' + all.length + ', closest first' : 'Closest to your address') : 'All ' + all.length + ' sites (look up your address to sort by distance)') + '</span>' + (here ? '<button type="button" class="dk-link" id="dk-roall">' + (roAll ? 'Show closest 5' : 'See all ' + all.length) + '</button>' : '') + '</div>' +
+      '<ul class="dk-sites" id="dk-sites">' + list.map(siteItem).join('') + '</ul>' +
+      '<a class="btn secondary small" href="' + esc(waits) + '"' + out + '>Check live wait times</a>' + (L.before[per] ? '<p class="note">The county’s wait-times map fills in ' + (early ? 'once early voting starts ' + esc(L.from) : 'on Election Day, ' + esc(L.dayMd)) + '.</p>' : '') +
+      '<p class="note">Locations from the Travis County Clerk’s runoff lists, posted ' + esc(L.posted) + ': <a href="' + L.ev + '"' + out + '>early voting</a> and <a href="' + L.ed + '"' + out + '>Election Day</a>. Distances are straight-line. Check <a href="' + L.tce + '"' + out + '>VoteTravis.gov</a> before you go.</p></div>' +
+      '<div>' + dotMap(all, '') + '</div></div>';
+    P().querySelectorAll('[data-roperiod]').forEach(btn => btn.addEventListener('click', () => { roPeriod = btn.dataset.roperiod; viewRVote(); P().querySelector('[data-roperiod="' + roPeriod + '"]').focus(); }));
+    if ($('dk-roall')) $('dk-roall').addEventListener('click', () => { roAll = !roAll; viewRVote(); $('dk-roall').focus(); });
+  }
   function viewRCrib() {
     P().innerHTML = '<span class="ov">Runoff · ' + esc(results.runoff.date()) + '</span><h1>Print your choices</h1><p class="lead">Phones must be off in the room where you vote in Texas. Printed notes are allowed, so print this and bring it.</p><div class="dk-page" id="dk-page">' + results.runoff.crib($('withwhy').checked) + '</div>';
     N().innerHTML = '<section><h3>Print options</h3><div class="sw"><label for="ro-cw">Include my reasons</label><input type="checkbox" role="switch" id="ro-cw"' + ($('withwhy').checked ? ' checked' : '') + '></div></section>'
@@ -3758,7 +3794,7 @@ const desk = (() => {
     return out;
   }
 /*/STREETS*/
-  function dotMap(all) {
+  function dotMap(all, note) {
     if (!here) return '<p class="note">Look up your address to see the closest vote centers on a map.</p>';
     // Usually 0.12° wide; wider just enough that the five numbered centers all fit, for an outlying address (#76).
     const W = 560, H = 520, pad = 24, k = H / W * Math.cos(here[1] * Math.PI / 180);
@@ -3777,15 +3813,16 @@ const desk = (() => {
     const top = all.slice(0, 5).map((s, k) => [s, k]).filter(([s]) => inView(s.pt)).reverse().map(([s, k]) => '<g class="top"><circle cx="' + X(s.pt[0]).toFixed(1) + '" cy="' + Y(s.pt[1]).toFixed(1) + '" r="11"><title>' + esc(s.name) + '</title></circle><text x="' + X(s.pt[0]).toFixed(1) + '" y="' + (Y(s.pt[1]) + 4).toFixed(1) + '">' + (k + 1) + '</text></g>').join('');
     const you = '<g aria-hidden="true"><circle cx="' + W / 2 + '" cy="' + H / 2 + '" r="16" style="fill:#E9A92A;opacity:.3;stroke:none"></circle><rect x="' + (W / 2 - 6) + '" y="' + (H / 2 - 6) + '" width="12" height="12" rx="2" fill="#241A2E" transform="rotate(45 ' + W / 2 + ' ' + H / 2 + ')"></rect></g>';
     return '<svg class="dk-map" id="dk-map" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Map of vote centers around your address, with the five closest numbered">' + g + labels + rest + top + you + '</svg>' +
-      '<p class="note">Drawn on your device from the county’s list; no map company sees where you live. Numbers match the list. Gold dots stay open till 10pm Oct 29–30.</p>';
+      '<p class="note">Drawn on your device from the county’s list; no map company sees where you live. Numbers match the list.' + (note === undefined ? ' Gold dots stay open till 10pm Oct 29–30.' : note) + '</p>';
+  }
+  function siteItem(s, k) {   // one vote center in the list: Nov 3's and the runoff's (Lane, Dec 4)
+    const tags = (s.f.includes('B') ? '<span class="chip">On a bus route</span>' : '') + (s.f.includes('L') ? '<span class="chip gold">Open till 10pm Oct 29–30</span>' : '') + (s.f.includes('F') ? '<span class="chip gold">Fri Oct 30 only</span>' : '');
+    const dir = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(s.street + ', ' + s.city + ', TX');
+    return '<li class="dk-site"><span class="dk-num' + (here && k < 5 ? '' : ' blank') + '" aria-hidden="true">' + (here && k < 5 ? k + 1 : '') + '</span><div class="site"><div class="top"><b>' + esc(s.name) + '</b>' + (s.d != null ? '<span class="note" style="white-space:nowrap">' + s.d.toFixed(1) + ' mi</span>' : '') + '</div><span class="addr">' + esc(s.street + ', ' + s.city) + ' · ' + esc(s.room) + '</span><div class="chips">' + tags + '<a href="' + dir + '" target="_blank" rel="noopener">Directions</a></div></div></li>';
   }
   function viewVote() {
     const all = sitesNow(), list = (showAll || !here) ? all : all.slice(0, 5);
-    const items = list.map((s, k) => {
-      const tags = (s.f.includes('B') ? '<span class="chip">On a bus route</span>' : '') + (s.f.includes('L') ? '<span class="chip gold">Open till 10pm Oct 29–30</span>' : '') + (s.f.includes('F') ? '<span class="chip gold">Fri Oct 30 only</span>' : '');
-      const dir = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(s.street + ', ' + s.city + ', TX');
-      return '<li class="dk-site"><span class="dk-num' + (here && k < 5 ? '' : ' blank') + '" aria-hidden="true">' + (here && k < 5 ? k + 1 : '') + '</span><div class="site"><div class="top"><b>' + esc(s.name) + '</b>' + (s.d != null ? '<span class="note" style="white-space:nowrap">' + s.d.toFixed(1) + ' mi</span>' : '') + '</div><span class="addr">' + esc(s.street + ', ' + s.city) + ' · ' + esc(s.room) + '</span><div class="chips">' + tags + '<a href="' + dir + '" target="_blank" rel="noopener">Directions</a></div></div></li>';
-    }).join('');
+    const items = list.map(siteItem).join('');
     const extra = [...$('vote').querySelectorAll(':scope > .sub:not(#hours), :scope > p.note')].map(e => e.outerHTML).join('');
     P().innerHTML = '<span class="ov">Where to vote</span><h1>Where and when to vote</h1>' +
       '<div class="dk-vote"><div><div class="seg" role="group" aria-label="Voting period"><button type="button" data-period="early" aria-pressed="' + (period === 'early') + '">Early voting · Oct 19–30</button><button type="button" data-period="eday" aria-pressed="' + (period === 'eday') + '">Election Day · Nov 3</button></div>' +

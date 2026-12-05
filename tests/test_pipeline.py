@@ -774,6 +774,35 @@ def vote_sites_match_the_clerks_lists():
         assert not bad, (kind, bad)
 
 @test
+def runoff_sites_match_the_clerks_lists():
+    """Lane, Dec 4: the Dec 12, 2026 runoff's sites, vote_sites.json "runoff", against the Clerk's own flyers, frozen in
+    tests/fixtures/clerk/ (votetravis.gov, both dated Nov 18). Every site is one row of its list, found by street address
+    and city, with the list's name and room, and its bus route ("B"); the counts agree; every point is in Travis County."""
+    import pdfplumber
+    fixed = {'1201 e rundberg ln': '1201 e runberg ln'}   # the Clerk's spelling on both lists; the page spells it right
+    sites = json.loads((ROOT / 'source/vote_sites.json').read_text(encoding='utf-8'))['runoff']
+    assert list(sites) == ['2026-12-12'], list(sites)
+    row = re.compile(r'^(\d{3}) (.+) (\d{5}) (Yes|No)$')
+    for kind, f, n in (('early', 'R26-Early-Voting-Flyer-2026-11-18.pdf', 15), ('eday', 'R26-Election-Day-Flyer-2026-11-18.pdf', 35)):
+        with pdfplumber.open(ROOT / 'tests/fixtures/clerk' / f) as pdf:
+            rows = [l.strip() for p in pdf.pages for l in (p.extract_text() or '').splitlines() if row.match(l.strip())]
+        got = sites['2026-12-12'][kind]
+        assert len(rows) == len(got) == n, (kind, len(rows), len(got))
+        bad = []
+        for nm, room, addr, city, fl, lon, lat in got:
+            a = fixed.get(addr.lower(), addr.lower())
+            hit = [r for r in rows if r.lower().endswith(' ' + a + ' ' + city.lower() + ' ' + r.split()[-2] + ' ' + r.split()[-1].lower())]
+            if len(hit) != 1: bad.append(('no single row', nm, addr, len(hit))); continue
+            r = hit[0]
+            if not r.split(' ', 1)[1].startswith(nm + ' ' + room + ' '): bad.append(('name or room', nm, room, r))
+            if r.endswith(' Yes') != ('B' in fl): bad.append(('bus route', nm, fl))
+            if set(fl) - {'B'}: bad.append(('a flag only Nov 3 had', nm, fl))
+            if not (-98.2 < lon < -97.36 and 30.02 < lat < 30.63): bad.append(('outside Travis County', nm, lon, lat))
+        assert not bad, (kind, bad)
+    early = {tuple(r[:4]) for r in sites['2026-12-12']['early']}
+    assert early <= {tuple(r[:4]) for r in sites['2026-12-12']['eday']}, early - {tuple(r[:4]) for r in sites['2026-12-12']['eday']}
+
+@test
 def browser_clocks_are_set_in_austins_time():
     """Round 2 #17 (#115): a naive datetime given to the page's clock is read in the runner's own zone, so the midnight
     tests checked the wrong day anywhere outside US Central. Every clock time in the site tests is zoned."""

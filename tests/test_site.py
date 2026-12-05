@@ -4945,7 +4945,7 @@ RS_BALLOT_IDS = ['c%03d' % n for n in RS_BALLOT['b']]
 RS_PICKS = {'c001': ['James Talarico'], 'c069': ['Selena Xie'], 'c071': ['AGAINST'], 'c072': ['FOR'], 'c113': ['Sarah Ponder', 'Charles Young'],
             'c121': ['__skip'], 'c124': ['Jimmy Counihan'], 'c147': ['FOR'], 'c056': ['George Morales III']}
 def rs_when(s): return _dt.datetime.fromisoformat(s + '-06:00' if s >= '2026-11-01T02' else s + '-05:00')   # CST from Nov 1, 2 am
-def rs_page(b, serve, when='2026-11-05T09:00', phone=False, ballot=True, picks=True, url=None, sent=None):
+def rs_page(b, serve, when='2026-11-05T09:00', phone=False, ballot=True, picks=True, url=None, sent=None, pt=None):
     """serve: {'body': str or dict, 'headers': {...}}, read at each request, so a test can change what the server says."""
     ctx, pg = phone_page(b, sent=sent) if phone else new_page(b, sent=sent, wide=True)
     if not phone:
@@ -4962,7 +4962,7 @@ def rs_page(b, serve, when='2026-11-05T09:00', phone=False, ballot=True, picks=T
     if TODAY: pg.clock.set_system_time(t)
     else: pg.clock.install(time=t)
     pg.goto(BASE)
-    if ballot: pg.evaluate("b => localStorage.setItem('ballotta.ballot', JSON.stringify(b))", RS_BALLOT)
+    if ballot: pg.evaluate("b => localStorage.setItem('ballotta.ballot', JSON.stringify(b))", dict(RS_BALLOT, pt=pt) if pt else RS_BALLOT)   # pt: an address's point
     if picks: pg.evaluate("p => localStorage.setItem('ballotta.picks', JSON.stringify(p))", RS_PICKS)
     pg.goto(url or BASE); pg.wait_for_timeout(600)
     return ctx, pg
@@ -6095,8 +6095,12 @@ def the_runoff_pages_carry_the_countys_posted_lists(b):
         pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
         v = pg.inner_text('#dk-paper')
         if when < '2026-11-18':
-            assert 'Travis County hasn’t posted runoff vote centers yet.' in v and 'List ↗' not in v, v
-        else:
+            assert 'Travis County hasn’t posted runoff vote centers yet.' in v and 'List ↗' not in v and not pg.query_selector('#dk-paper .dk-site'), v
+        else:   # the runoff's own list (the_runoff_has_its_own_list_and_map)
+            assert 'hasn’t posted' not in v and pg.query_selector_all('#dk-paper .dk-site'), v
+            # a runoff the page has lists but no sites for: the county's lists, linked (what 1.9.3 shipped)
+            pg.evaluate("delete DATA.sites.runoff"); pg.click('#dk-views [data-view="rdecide"]'); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
+            v = pg.inner_text('#dk-paper')
             assert 'Early voting: 15 sites, Mon Nov 30 – Tue Dec 8' in v and 'Election Day: Sat, Dec 12 vote centers' in v, v
             assert 'hasn’t posted' not in v and 'Any runoff voter can use any of them.' in v and 'Don’t go by the Nov 3 list' in v, v
             assert ('(ended)' in v) == (when > '2026-12-08'), v
@@ -6106,11 +6110,67 @@ def the_runoff_pages_carry_the_countys_posted_lists(b):
             assert all(a == '_blank' for a in pg.eval_on_selector_all('#dk-paper .ro-none a', 'as => as.map(a => a.target)'))
         assert pg.errs == [], pg.errs
         ctx.close()
-    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-04T09:00', phone=True)   # the phone gets the same page
+
+@results_test
+def the_runoff_has_its_own_list_and_map(b):
+    # Lane, Dec 4: Where to vote in the runoff is Nov 3's list and map with the county's runoff sites (vote_sites.json
+    # "runoff", posted Nov 18): the five closest numbered on the map, all of them on request, early voting or Election Day.
+    import math
+    fx = rs_fixtures(); pt = [-97.7193, 30.2669]   # just east of downtown
+    sites = json.loads((ROOT / 'source/vote_sites.json').read_text(encoding='utf-8'))['runoff']['2026-12-12']
+    def near(kind): return [s[0] for s in sorted(sites[kind], key=lambda s: math.hypot((s[5] - pt[0]) * math.cos(math.radians(pt[1])), s[6] - pt[1]))]
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-04T09:00', pt=pt)
+    pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_selector('#dk-map')
+    v = pg.inner_text('#dk-paper')
+    assert h1(pg) == 'Where to vote in the runoff' and pg.get_attribute('[data-roperiod="early"]', 'aria-pressed') == 'true', v[:300]
+    assert pg.inner_text('[data-roperiod="early"]') == 'Early voting · Nov 30–Dec 8' and pg.inner_text('[data-roperiod="eday"]') == 'Election Day · Dec 12'
+    assert 'Mon Nov 30 – Tue Dec 8' in v and '7am–7pm Monday to Saturday, 12–6pm Sunday.' in v and 'ended' not in v, v
+    assert 'Any runoff voter can use any of these. Fewer places are open than on Nov 3, so don’t go by that list.' in v, v
+    names = [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')]
+    assert names == near('early')[:5] and 'Closest to your address' in v and pg.inner_text('#dk-roall') == 'See all 15', names
+    assert pg.locator('#dk-map .top').count() == 5 and 'Gold dots' not in pg.inner_text('#dk-paper .dk-vote > div:last-child'), 'the runoff has no late sites'
+    assert 'Open till 10pm' not in v and 'Fri Oct 30 only' not in v and 'On a bus route' in v, v
+    hrefs = pg.eval_on_selector_all('#dk-paper a', 'as => as.map(a => a.href)')
+    assert any(h.endswith('/travistx/2026-12-12/Early%20Voting%20Dashboard.html') for h in hrefs), hrefs
+    assert any(h.endswith('December-12-2026-Early-Voting-Sites-Flyer-11.18.pdf') for h in hrefs) and any(h.endswith('December-12-2026-Election-Day-Sites-Flyer-11.18.pdf') for h in hrefs), hrefs
+    assert 'Locations from the Travis County Clerk’s runoff lists, posted Nov 18' in v and 'fills in' not in v, v
+    pg.click('#dk-roall'); pg.wait_for_timeout(100)
+    assert pg.locator('#dk-sites .dk-site').count() == 15 and pg.inner_text('#dk-roall') == 'Show closest 5' and focused(pg) == 'BUTTON'
+    assert 'All 15, closest first' in pg.inner_text('#dk-paper')
+    pg.click('[data-roperiod="eday"]'); pg.wait_for_timeout(100)
+    v = pg.inner_text('#dk-paper')
+    assert pg.get_attribute('[data-roperiod="eday"]', 'aria-pressed') == 'true' and 'Saturday, Dec 12' in v and '7am–7pm at 35 vote centers.' in v, v
+    assert pg.locator('#dk-sites .dk-site').count() == 35, 'See all stays on'
+    pg.click('#dk-roall'); pg.wait_for_timeout(100)
+    assert [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')] == near('eday')[:5]
+    assert 'fills in on Election Day, Dec 12' in pg.inner_text('#dk-paper'), 'its wait-times map is empty until Dec 12'
+    assert any(h.endswith('/travistx/2026-12-12/Election%20Day%20Voting%20Dashboard.html') for h in pg.eval_on_selector_all('#dk-paper a', 'as => as.map(a => a.href)'))
+    assert pg.errs == [], pg.errs
+    ctx.close()
+    # after early voting: Election Day first, and the early list says it ended
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-10T09:00', pt=pt)
+    pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_selector('#dk-map')
+    assert pg.get_attribute('[data-roperiod="eday"]', 'aria-pressed') == 'true'
+    pg.click('[data-roperiod="early"]'); pg.wait_for_timeout(100)
+    assert 'Early voting ended Tue Dec 8.' in pg.inner_text('#dk-paper') and pg.errs == [], pg.errs
+    ctx.close()
+    # before it starts, and no address: every site by name, no map
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-11-20T09:00')
+    pg.evaluate("desk.rgo('c121')"); pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
+    v = pg.inner_text('#dk-paper')
+    assert 'All 15 sites (look up your address to sort by distance)' in v and pg.locator('#dk-sites .dk-site').count() == 15 and not pg.query_selector('#dk-roall'), v
+    assert 'Look up your address to see the closest vote centers on a map.' in v and 'fills in once early voting starts Nov 30' in v, v
+    names = [x.inner_text() for x in pg.query_selector_all('#dk-sites .site b')]
+    assert names == sorted(names), names
+    assert pg.errs == [], pg.errs
+    ctx.close()
+    # the phone: the same list, its map behind the fold, nothing sideways
+    ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when='2026-12-04T09:00', phone=True, pt=pt)
     pg.click('#ph-list'); pg.wait_for_timeout(150)
     pg.click('.dk-row[data-rrow="c121"]'); pg.wait_for_timeout(250)
     pg.click('#ph-next'); pg.wait_for_timeout(200)
-    assert 'Early voting: 15 sites' in pg.inner_text('#dk-paper') and sideways(pg) <= 0 and pg.errs == [], pg.errs
+    assert pg.locator('#dk-paper .dk-site').count() == 5 and pg.locator('.ph-mapfold:not([open])').count() == 1 and sideways(pg) <= 0
+    pg.click('.ph-mapfold summary'); expect(pg.locator('#dk-map')).to_be_visible(); assert sideways(pg) <= 0
     ctx.close()
 
 @results_test
