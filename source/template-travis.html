@@ -339,6 +339,7 @@ button.lnk{width:100%;background:none;border:none;border-bottom:1px dotted var(-
 .ro-band{background:var(--plum);color:var(--ground);border-radius:10px;padding:20px 24px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
 .ro-band p{margin:0}
 .ro-band .ov{color:var(--lilac)}
+.ro-band a{color:#fff}   /* Pass 2: the page's ink link color was 1.5:1 on plum */
 .ro-band .t{font-family:'Zilla Slab',Rockwell,Georgia,serif;font-size:32px;font-weight:700;line-height:1.1;color:#fff;white-space:nowrap}
 .ro-band .when{font-size:14px;color:var(--lilac);margin-top:4px}
 .ro-band .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;border-left:1px solid rgba(255,249,241,.25);padding-left:26px}
@@ -3171,7 +3172,7 @@ const results = (() => {
   const nw = (t) => '<span style="white-space:nowrap">' + t + '</span>';   // a time range never breaks at its dash (Pass 1)
   function roEarly(d, n) {
     const L = roLists(d), hrs = ' · ' + nw('7am–7pm') + ', Sun ' + nw('12–6pm');
-    if (L && day() > L.to) return 'Ended ' + esc(dow(L.to) + ' ' + md(L.to)) + '. Election Day ' + nw('7am–7pm') + ' at any vote center';   // the last days still say where to go (Pass 1)
+    if (L && day() > L.to) return 'Ended ' + esc(dow(L.to) + ' ' + md(L.to)) + '. ' + nw('Election Day') + ' ' + nw('7am–7pm') + ' at any vote center';   // the last days still say where to go (Pass 1)
     if (L) return esc((day() >= L.from ? 'Through ' : dow(L.from) + ' ' + md(L.from) + ' – ') + dow(L.to) + ' ' + md(L.to)) + hrs;
     return n <= 1 ? '<a href="' + TCE + '" target="_blank" rel="noopener">See Travis County Elections</a>' : 'Not posted yet';
   }

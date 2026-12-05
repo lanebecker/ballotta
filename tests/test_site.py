@@ -5911,6 +5911,7 @@ def lanes_runoff_calls_oct_21_evening(b):
     ctx, pg = rs_page(b, {'body': sc}, when='2026-12-18T09:00')
     pg.evaluate("desk.rgo('c121')"); pg.wait_for_timeout(150)
     assert 'See Travis County Elections' in pg.inner_text('#rs-top') and 'Not posted yet' not in pg.inner_text('#rs-top'), pg.inner_text('#rs-top')
+    assert pg.eval_on_selector('#rs-top .facts a', 'a => getComputedStyle(a).color') == 'rgb(255, 255, 255)', 'readable on the plum band (Pass 2)'
     assert 'Private · kept on this device' in pg.inner_text('#dk-paper label[for="ro-w"]')
     pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
     v = pg.inner_text('#dk-paper')
@@ -6093,10 +6094,13 @@ def the_runoff_pages_carry_the_countys_posted_lists(b):
         pg.evaluate("desk.rgo('c121')"); pg.wait_for_timeout(150)
         band = pg.inner_text('#rs-top .facts p:first-child')
         assert band.replace('\n', ' ') == 'EARLY VOTING ' + words, (when, band)
-        assert pg.evaluate("[...document.querySelectorAll('#rs-top .facts p:first-child span span')].every(s => s.getClientRects().length === 1)"), 'a time range broke at its dash'
+        unbroken = "[...document.querySelectorAll('#rs-top .facts p:first-child span span')].every(s => s.getClientRects().length === 1)"
+        for w in (1440, 1024):   # at 1024 every string breaks somewhere: the range must not break at its dash (Pass 2)
+            pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(50)
+            assert pg.evaluate(unbroken), (when, w, 'a time range broke at its dash')
         pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
         v = pg.inner_text('#dk-paper')
-        if when < '2026-11-18':
+        if when[:10] < '2026-11-18':
             assert 'Travis County hasn’t posted runoff vote centers yet.' in v and 'List ↗' not in v and not pg.query_selector('#dk-paper .dk-site'), v
         else:   # the runoff's own list (the_runoff_has_its_own_list_and_map)
             assert 'hasn’t posted' not in v and pg.query_selector_all('#dk-paper .dk-site'), v
@@ -6105,7 +6109,7 @@ def the_runoff_pages_carry_the_countys_posted_lists(b):
             v = pg.inner_text('#dk-paper')
             assert 'Early voting: 15 sites, Mon Nov 30 – Tue Dec 8' in v and 'Election Day: Sat, Dec 12 vote centers' in v, v
             assert 'hasn’t posted' not in v and 'Any runoff voter can use any of them.' in v and 'Don’t go by the Nov 3 list' in v, v
-            assert ('(ended)' in v) == (when > '2026-12-09'), v
+            assert ('(ended)' in v) == (when[:10] > '2026-12-08'), v
             assert pg.eval_on_selector_all('#dk-paper .ro-none a[aria-label]', 'as => as.map(a => a.getAttribute("aria-label"))') == [
                 'Early voting sites list (PDF, opens in a new tab)', 'Early voting sites map (opens in a new tab)',
                 'Election Day vote centers list (PDF, opens in a new tab)', 'Election Day vote centers map (opens in a new tab)'], 'four links, four names (Pass 1)'
