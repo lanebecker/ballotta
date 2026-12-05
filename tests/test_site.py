@@ -6085,13 +6085,15 @@ def the_runoff_pages_carry_the_countys_posted_lists(b):
     # Lane, Dec 4: early voting for the Dec 12 runoff had started, and the pages still said the county hadn't posted its
     # lists (posted Nov 18). From then the band gives early voting's dates and Where to vote links the county's lists.
     fx = rs_fixtures()
-    want = {'2026-11-17T09:00': 'Not posted yet', '2026-11-20T09:00': 'Mon Nov 30 – Tue Dec 8 · 7am–7pm, Sun 12–6pm',
-            '2026-12-04T09:00': 'Through Tue Dec 8 · 7am–7pm, Sun 12–6pm', '2026-12-10T09:00': 'Ended Tue Dec 8'}
+    before, through, ended = 'Mon Nov 30 – Tue Dec 8 · 7am–7pm, Sun 12–6pm', 'Through Tue Dec 8 · 7am–7pm, Sun 12–6pm', 'Ended Tue Dec 8. Election Day 7am–7pm at any vote center'
+    want = {'2026-11-17T23:30': 'Not posted yet', '2026-11-18T00:30': before, '2026-11-29T23:30': before, '2026-11-30T00:30': through,   # each day either side of a change (Pass 1)
+            '2026-12-04T09:00': through, '2026-12-08T23:30': through, '2026-12-09T00:30': ended, '2026-12-12T09:00': ended}
     for when, words in want.items():
         ctx, pg = rs_page(b, {'body': fx.scene('runoff')}, when=when)
         pg.evaluate("desk.rgo('c121')"); pg.wait_for_timeout(150)
         band = pg.inner_text('#rs-top .facts p:first-child')
         assert band.replace('\n', ' ') == 'EARLY VOTING ' + words, (when, band)
+        assert pg.evaluate("[...document.querySelectorAll('#rs-top .facts p:first-child span span')].every(s => s.getClientRects().length === 1)"), 'a time range broke at its dash'
         pg.click('#dk-views [data-view="rvote"]'); pg.wait_for_timeout(150)
         v = pg.inner_text('#dk-paper')
         if when < '2026-11-18':
@@ -6103,7 +6105,10 @@ def the_runoff_pages_carry_the_countys_posted_lists(b):
             v = pg.inner_text('#dk-paper')
             assert 'Early voting: 15 sites, Mon Nov 30 – Tue Dec 8' in v and 'Election Day: Sat, Dec 12 vote centers' in v, v
             assert 'hasn’t posted' not in v and 'Any runoff voter can use any of them.' in v and 'Don’t go by the Nov 3 list' in v, v
-            assert ('(ended)' in v) == (when > '2026-12-08'), v
+            assert ('(ended)' in v) == (when > '2026-12-09'), v
+            assert pg.eval_on_selector_all('#dk-paper .ro-none a[aria-label]', 'as => as.map(a => a.getAttribute("aria-label"))') == [
+                'Early voting sites list (PDF, opens in a new tab)', 'Early voting sites map (opens in a new tab)',
+                'Election Day vote centers list (PDF, opens in a new tab)', 'Election Day vote centers map (opens in a new tab)'], 'four links, four names (Pass 1)'
             hrefs = pg.eval_on_selector_all('#dk-paper .ro-none a', 'as => as.map(a => a.href)')
             assert hrefs[0].endswith('December-12-2026-Early-Voting-Sites-Flyer-11.18.pdf') and 'mid=1mCdW1iI1wrt4bjSRYNQ-_9fpKFyf0j0' in hrefs[1], hrefs
             assert hrefs[2].endswith('December-12-2026-Election-Day-Sites-Flyer-11.18.pdf') and 'mid=1bAfzwBOKxmAO_Hb6J0-4k4ggcFZcihk' in hrefs[3], hrefs
