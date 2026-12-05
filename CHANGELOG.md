@@ -14,11 +14,52 @@ per milestone; each is tagged `v<version>` at the last commit of that milestone.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.9.4] — 2026-12-04
+
+### Added
+- Where to vote in the runoff is Nov 3's list and map with the runoff's own sites (Lane, Dec 4): the county's 15 early
+  voting sites and 35 Election Day vote centers, posted Nov 18, in `vote_sites.json` under "runoff". Early voting or
+  Election Day (Election Day first once early voting has ended), the five closest to your address numbered on the map, all
+  of them on request, directions, bus routes, the county's wait-times map for the runoff, and the county's two lists
+  linked beside "Distances are straight-line. Check VoteTravis.gov before you go." Without an address, every site by
+  name. 46 of the 50 rows reuse their Nov 3 positions. The other four are the two sites new for the runoff, AISD
+  Headquarters and the Expo Center, each in both lists, placed with Travis County's geocoder and the Census geocoder.
+  Rooms and cities follow the flyers where they changed since Nov 3 (Dan Ruiz, St Elmo, Our Savior Lutheran, and All
+  Nations Church, now listed in Pflugerville). A runoff the page has lists but no sites for keeps 1.9.3's links.
+  Directions and wait-times clicks on the runoff's list count the runoff's period, not Nov 3's; "See all" is a 44px
+  tap target on phones, like Nov 3's.
+
+### Tests
+- New: `the_runoff_has_its_own_list_and_map` (early voting and Election Day, the closest five against a great-circle
+  sort, See all, after early voting, no address, the phone and its map fold) and the pipeline's
+  `runoff_sites_match_the_clerks_lists` (every row against the Clerk's two flyers, frozen in `tests/fixtures/clerk/`).
+  Mutants R207–R217, all killed. That test also checks that the runoff's clicks count its own period, that its See all
+  is 44px tall on a phone, and that choosing early voting doesn't keep the page on it past midnight after Dec 8;
+  `desk_counts_laptop_features` checks that Nov 3's Directions still count Nov 3's period.
+
+## [1.9.3] — 2026-12-04
+
+### Fixed
+- The Dec 12 runoff's pages said the county hadn't posted its early voting and vote centers, a week into early voting
+  (the county posted them Nov 18; Lane, Dec 4). From the day the county posts a runoff's lists (`RO_LISTS` in the
+  template), the runoff band's "Early voting" reads "Mon Nov 30 – Tue Dec 8 · 7am–7pm, Sun 12–6pm", then "Through Tue Dec 8 …"
+  once it starts, then "Ended Tue Dec 8. Election Day 7am–7pm at any vote center"; Where to vote in the runoff links the county's early voting list and map (15 sites)
+  and its Election Day list and map (each link named for screen readers), says any runoff voter can use any of them, and keeps "Don't go by the Nov 3 list".
+  A runoff the template has no lists for keeps the old wording (W98, W114); its band link is now white on the plum band
+  (it was the page's dark ink, 1.5:1).
+
 ### Results pipeline
 - A local canvass held after Nov 17 is accepted with its real date (Lane, Nov 20). Texas law sets Nov 6–17, but Coupland
   ISD canvassed its tax election Nov 19, and the page reports what the board did. A local canvass before Nov 6 is still
   refused. Tests: `a_late_local_canvass_keeps_its_real_date`, and `official_only_through_its_own_canvasser` now expects a
   Nov 20 canvass to be accepted; mutant B81 is killed.
+
+### Tests
+- New: `the_runoff_pages_carry_the_countys_posted_lists` (before Nov 18, before, during and after early voting, and the
+  phone). `lanes_runoff_calls_oct_21_evening` checks W114 on a runoff a week later, which has no lists. It checks the day on each side of every change, and that a time
+  range never breaks at its dash. Mutants R198–R206, all killed.
 
 ## [1.9.2] — 2026-11-12
 
