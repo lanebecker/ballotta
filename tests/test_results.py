@@ -755,8 +755,10 @@ def the_results_check_takes_the_nov_4_fields():
         base = json.loads((ROOT / 'results.json').read_text(encoding='utf-8'))
         base['contests'] = {cid: {**base['contests'][cid], **e}} if cid in base['contests'] else {}
         return check_results.check(base, key)
-    assert not one('c179', verdict='too_close', leaders=['Scott Moser', 'Brenda Vrabel'])
-    assert one('c179', verdict='too_close', leaders=['Scott Moser', 'Brenda Vrabel', 'R. Lee Hill']), 'as many as the seats is leading, not too close'
+    # c179 as it stood before Northtown MUD's Nov 17 canvass: a too-close call is only ever unofficial
+    pre = dict(state='unofficial', canvass={'kind': 'local', 'by': '2026-11-17', 'on': None, 'done': None})
+    assert not one('c179', verdict='too_close', leaders=['Scott Moser', 'Brenda Vrabel'], **pre), one('c179', verdict='too_close', leaders=['Scott Moser', 'Brenda Vrabel'], **pre)
+    assert one('c179', verdict='too_close', leaders=['Scott Moser', 'Brenda Vrabel', 'R. Lee Hill'], **pre), 'as many as the seats is leading, not too close'
     assert one('c069', verdict='too_close', leaders=['Selena Xie']), 'one seat: too close names no one'
     assert not one('c147', verdict='none', leaders=[], no_call='too_few')
     assert one('c053', unnamed=['Dyana Limon-Mercado']), 'only a declared write-in shown with 0'
