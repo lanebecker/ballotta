@@ -90,6 +90,30 @@
    "expected": "2026-11-17",
    "link": "https://northtownmud.org/wp-content/uploads/2026/11/Northtown-November-17-2026-Packet-1_compressed-1.pdf",
    "canvassed": "2026-11-17"
+  },
+  "city-of-jonestown": {
+   "canvassed": "2026-11-17",
+   "link": "https://towncloud-core-prod.s3.us-west-2.amazonaws.com/uploads/jonestown-tx/meetings/agenda_packet/pdf/976/city-council-special-called-meeting_2026-11-17_221740.pdf"
+  },
+  "city-of-sunset-valley": {
+   "canvassed": "2026-11-17",
+   "link": "https://content.govdelivery.com/accounts/TXSUNSETVALLEY/bulletins/43521fe"
+  },
+  "village-of-volente": {
+   "canvassed": "2026-11-17",
+   "link": "https://towncloud-core-prod.s3.us-west-2.amazonaws.com/uploads/volente-tx/meetings/agenda_packet/pdf_packet/485/city-council-regular-called-meeting_2026-12-15_161324_combined.pdf"
+  },
+  "esd-10": {
+   "canvassed": "2026-11-17",
+   "link": "https://tcesd10.org/wp-content/uploads/2026/11/Edgewater-River-Terrace-Service-Area-Annexation-Record-of-Proceedings-and-Certificate-of-Secretary.pdf"
+  },
+  "north-austin-mud-1": {
+   "canvassed": "2026-11-16",
+   "link": "https://northaustinmud1.org/download/5214/"
+  },
+  "williamson-travis-mud-1": {
+   "canvassed": "2026-11-11",
+   "link": "https://wtcmud1.org/static/7c3a4d630ad43103ae5d344e1f03d6f2/Agenda_11_11_2026_Board_Meeting_18330_FINAL_7dc1b900d1.pdf"
   }
  },
  "runoffs": {
