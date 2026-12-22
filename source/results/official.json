@@ -118,6 +118,11 @@
   "state": {
    "canvassed": "2026-12-02",
    "link": "https://github.com/lanebecker/ballotta/blob/main/source/results/raw/sos_canvass/2026-12-02T09-21-00c2e2ef/official-canvass.pdf"
+  },
+  "city-of-manor": {
+   "expected": "2026-11-16",
+   "link": "https://mccmeetings.blob.core.usgovcloudapi.net/manortx-pubu/MEET-Agenda-79e6e36020b341b6b5fe915c12489a24.pdf",
+   "canvassed": "2026-11-16"
   }
  },
  "runoffs": {
